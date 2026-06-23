@@ -35,6 +35,10 @@ public class AuthService {
      * User and Role entities, then saves them in the database
      */
     public Boolean register(UserDTO dto){
+
+        if(userRepository.existsByUsername(dto.getUsername()))
+            return false;
+
         User savedUser = userRepository.save(User.builder()
                 .username(dto.getUsername())
                 .password(passwordEncoder.encode(dto.getPassword()))
@@ -63,8 +67,6 @@ public class AuthService {
      */
     public String verifyUser(UserDTO dto){
 
-        dto.getPassword();
-
         Authentication authentication = authManager.authenticate(
                 new UsernamePasswordAuthenticationToken(dto.getUsername(), dto.getPassword())
         );
@@ -72,7 +74,7 @@ public class AuthService {
         if(authentication.isAuthenticated())
             return jwtUtils.generateToken(dto.getUsername(),new HashMap<>());
         else
-            return "Authentication failed, token not generated!";
+            return "Authentication failed, JWT not generated!";
     }
 
 }

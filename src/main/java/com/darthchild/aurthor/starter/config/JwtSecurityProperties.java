@@ -13,7 +13,7 @@ import java.util.List;
 public class JwtSecurityProperties {
 
     // to enable the JWT security autoconfiguration.
-    private boolean enabled = true;
+    private Boolean enabled = true;
 
     // secret key used to sign the JWT token. Must be at least 256 bits (32+ characters).
     private String secret;
@@ -27,6 +27,6 @@ public class JwtSecurityProperties {
     // to enable demo users creation in database on application startup
     private Boolean initDemoUsers = false;
 
-    private String frontendUrl = "http://localhost:8080";
+    private String frontendUrl = "";
 
 }

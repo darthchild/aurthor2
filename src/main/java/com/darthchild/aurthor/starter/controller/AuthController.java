@@ -26,7 +26,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<?> loginUser(@RequestBody UserDTO userDTO){
         String token = authService.verifyUser(userDTO);
-        return ResponseEntity.ok(Map.of("token", token));
+        return ResponseEntity.ok(Map.of("token", token,
+                "user", userDTO.getUsername(),
+                "roles", userDTO.getRoles()
+        ));
     }
 
     @PostMapping("/register")

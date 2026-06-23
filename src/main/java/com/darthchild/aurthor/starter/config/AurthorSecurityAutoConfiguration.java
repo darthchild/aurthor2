@@ -70,10 +70,20 @@ public class AurthorSecurityAutoConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        System.out.println("AURTHOR JWT SECURITY LOADED SUCCESSFULLY ✅");
+        // welcome message
+        System.out.printf("\n" +"""
+            ====================================
+            Aurthor Security Starter Loaded
+            JWT Enabled: %s
+            Frontend URL: %s
+            Public Endpoints: %s
+            ====================================
+            %n""", properties.getEnabled(),
+                properties.getFrontendUrl(),
+                properties.getPublicEndpoints());
 
         List<String> permitAllPaths = new ArrayList<>();
-        permitAllPaths.add("/auth/**"); // Default public auth path
+        permitAllPaths.add("/auth/**");
         permitAllPaths.add("/v3/api-docs/**"); // Default Swagger paths
         permitAllPaths.add("/swagger-ui/**");
 
@@ -103,8 +113,8 @@ public class AurthorSecurityAutoConfiguration {
                 .csrf(AbstractHttpConfigurer::disable)
                 // Allow iframes for H2 console from same origin
                 .headers(headers -> headers.frameOptions(frame -> frame.sameOrigin()))
-                .formLogin(AbstractHttpConfigurer::disable) // Explicitly kill form login
-                .httpBasic(AbstractHttpConfigurer::disable) // Explicitly kill basic auth prompt
+                .formLogin(AbstractHttpConfigurer::disable) // disable form login
+                .httpBasic(AbstractHttpConfigurer::disable) // disable basic auth prompt
                 .build();
     }
 
