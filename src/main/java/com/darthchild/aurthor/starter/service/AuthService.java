@@ -6,6 +6,7 @@ import com.darthchild.aurthor.starter.model.User;
 import com.darthchild.aurthor.starter.model.UserDTO;
 import com.darthchild.aurthor.starter.repo.RoleRepository;
 import com.darthchild.aurthor.starter.repo.UserRepository;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -17,6 +18,7 @@ import java.util.HashMap;
 import java.util.Set;
 
 @Service
+@Slf4j
 public class AuthService {
 
     @Autowired
@@ -36,8 +38,12 @@ public class AuthService {
      */
     public Boolean register(UserDTO dto){
 
-        if(userRepository.existsByUsername(dto.getUsername()))
+        log.debug("Registration request received for username '{}'", dto.getUsername());
+
+        if(userRepository.existsByUsername(dto.getUsername())){
+            log.warn("User with username {} already exists, registration failed!", dto.getUsername());
             return false;
+        }
 
         User savedUser = userRepository.save(User.builder()
                 .username(dto.getUsername())
@@ -54,6 +60,7 @@ public class AuthService {
                     .build()
             );
         }
+        log.info("User '{}' registered successfully with roles: {}", savedUser.getUsername(), roleSet);
         return savedUser.getId() != null;
     }
 
@@ -66,15 +73,29 @@ public class AuthService {
      * error message.
      */
     public String verifyUser(UserDTO dto){
-
-        Authentication authentication = authManager.authenticate(
-                new UsernamePasswordAuthenticationToken(dto.getUsername(), dto.getPassword())
-        );
-
-        if(authentication.isAuthenticated())
+        log.info("Received login request for username: '{}'", dto.getUsername());
+        try{
+            Authentication authentication = authManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            dto.getUsername(),
+                            dto.getPassword())
+            );
+            log.info("Authentication successful for user '{}', generating JWT token", dto.getUsername());
             return jwtUtils.generateToken(dto.getUsername(),new HashMap<>());
-        else
-            return "Authentication failed, JWT not generated!";
+        } catch (Exception e){
+            log.warn(
+                    "Authentication failed for user '{}'. Reason: {} - {}",
+                    dto.getUsername(),
+                    e.getClass().getSimpleName(),
+                    e.getMessage()
+            );
+            return null;
+        }
+
+
+
+
+
     }
 
 }

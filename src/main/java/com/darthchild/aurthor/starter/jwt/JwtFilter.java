@@ -6,16 +6,13 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-
 import java.io.IOException;
 import java.util.List;
 
@@ -25,20 +22,22 @@ import java.util.List;
  * marked as <b>authenticated</b> ✅
  */
 @Component
+@Slf4j
 public class JwtFilter extends OncePerRequestFilter {
 
-    @Autowired
-    private JwtUtils jwtUtils;
+    private final JwtUtils jwtUtils;
+    private final UserDetailsServiceImpl userDetailsService;
 
-    @Autowired
-    private UserDetailsServiceImpl userDetailsService;
+    public JwtFilter(JwtUtils jwtUtils, UserDetailsServiceImpl userDetailsService) {
+        this.jwtUtils = jwtUtils;
+        this.userDetailsService = userDetailsService;
+    }
 
     // Define all paths that should skip JWT validation entirely
     private static final List<String> EXCLUDED_PATHS = List.of(
             "/auth", "/swagger-ui", "/v3/api-docs"
     );
 
-    private static final Logger logger = LoggerFactory.getLogger(JwtFilter.class);
 
     /**
      * Determines whether the filter should be skipped for this request based on the request path.
@@ -60,16 +59,17 @@ public class JwtFilter extends OncePerRequestFilter {
 
             // Skip processing if no token present (let request pass as unauthenticated)
             if (token == null || token.isBlank()) {
+                log.debug("Skipping JWT authentication because no token was provided");
                 filterChain.doFilter(request, response);
                 return;
             }
-
             String username = jwtUtils.extractUsername(token);
             Authentication authStatus = SecurityContextHolder.getContext().getAuthentication();
 
             // Checks: if request isn't already authenticated & Token validity
             if (authStatus == null && jwtUtils.validateToken(token)) {
 
+                log.debug("JWT token validated successfully for user: '{}'", username);
                 UserPrincipal user = (UserPrincipal) userDetailsService.loadUserByUsername(username);
 
                 // creates a new authenticated Auth obj
@@ -85,9 +85,10 @@ public class JwtFilter extends OncePerRequestFilter {
                 // Store the authenticated user details (Auth obj) in the SecurityContext so
                 // that downstream filters and controllers recognize this request as authenticated
                 SecurityContextHolder.getContext().setAuthentication(upaToken);
+                log.info("User '{}' authenticated successfully via JWT", username);
             }
         } catch (Exception e) {
-            logger.error("Could not set user authentication", e);
+            log.error("Unexpected error during JWT processing", e);
         }
 
         filterChain.doFilter(request, response);

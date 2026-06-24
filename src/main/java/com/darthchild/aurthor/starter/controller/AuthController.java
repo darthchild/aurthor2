@@ -2,6 +2,7 @@ package com.darthchild.aurthor.starter.controller;
 
 import com.darthchild.aurthor.starter.model.UserDTO;
 import com.darthchild.aurthor.starter.service.AuthService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,8 +28,7 @@ public class AuthController {
     public ResponseEntity<?> loginUser(@RequestBody UserDTO userDTO){
         String token = authService.verifyUser(userDTO);
         return ResponseEntity.ok(Map.of("token", token,
-                "user", userDTO.getUsername(),
-                "roles", userDTO.getRoles()
+                "user", userDTO.getUsername()
         ));
     }
 

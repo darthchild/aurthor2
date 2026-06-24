@@ -6,14 +6,13 @@ import com.darthchild.aurthor.starter.model.User;
 import com.darthchild.aurthor.starter.repo.RoleRepository;
 import com.darthchild.aurthor.starter.repo.UserRepository;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.AutoConfigureBefore;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.boot.security.autoconfigure.SecurityAutoConfiguration;
-import org.springframework.boot.security.autoconfigure.UserDetailsServiceAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -53,6 +52,7 @@ import java.util.List;
 @EnableJpaRepositories(basePackages = "com.darthchild.aurthor.starter.repo")
 @EnableConfigurationProperties(JwtSecurityProperties.class)
 @ConditionalOnProperty(prefix = "aurthor.security.jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
+@Slf4j
 public class AurthorSecurityAutoConfiguration {
 
     private final UserDetailsService userDetailsService;
@@ -70,17 +70,20 @@ public class AurthorSecurityAutoConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
-        // welcome message
-        System.out.printf("\n" +"""
-            ====================================
-            Aurthor Security Starter Loaded
-            JWT Enabled: %s
-            Frontend URL: %s
-            Public Endpoints: %s
-            ====================================
-            %n""", properties.getEnabled(),
+        // SLF4J Welcome Message
+        log.info("""
+                
+                ====================================
+                🛡️ Aurthor Security Starter Loaded
+                JWT Enabled: {}
+                Frontend URL: {}
+                Public Endpoints: {}
+                ====================================
+                """,
+                properties.getEnabled(),
                 properties.getFrontendUrl(),
-                properties.getPublicEndpoints());
+                properties.getPublicEndpoints()
+        );
 
         List<String> permitAllPaths = new ArrayList<>();
         permitAllPaths.add("/auth/**");
@@ -88,7 +91,7 @@ public class AurthorSecurityAutoConfiguration {
         permitAllPaths.add("/swagger-ui/**");
 
         // Collect custom public endpoints from the host application's properties
-        if (properties.getPublicEndpoints() != null) {
+        if (!properties.getPublicEndpoints().isEmpty()) {
             permitAllPaths.addAll(properties.getPublicEndpoints());
         }
 
@@ -101,7 +104,8 @@ public class AurthorSecurityAutoConfiguration {
         http.cors(cors -> cors.configurationSource(
                 request -> {
                     CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOrigins(List.of(properties.getFrontendUrl()));
+                    if(!properties.getFrontendUrl().isEmpty())
+                        config.setAllowedOrigins(List.of(properties.getFrontendUrl()));
                     config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
                     config.setAllowedHeaders(List.of("*"));
                     config.setAllowCredentials(true);
@@ -136,12 +140,14 @@ public class AurthorSecurityAutoConfiguration {
     }
 
     /**
-     * Initializes demo users in the database for testing purposes.
+     * Initializes demo users in the database for testing,
+     * if the property `aurthor.security.jwt.init-demo-users` is set to true.
      */
     @Bean
     @Transactional
     @ConditionalOnProperty(prefix = "aurthor.security.jwt", name = "init-demo-users", havingValue = "true")
     public CommandLineRunner initUsers(UserRepository userRepository, RoleRepository roleRepository) {
+        log.debug("Initializing demo users in the database...");
         return args -> {
             if (!userRepository.existsByUsername("user1") && !userRepository.existsByUsername("admin")) {
                 User user1 = User.builder()
@@ -162,6 +168,7 @@ public class AurthorSecurityAutoConfiguration {
                         Role.builder().role("ROLE_USER").user(user1).build(),
                         Role.builder().role("ROLE_ADMIN").user(admin).build()
                 ));
+                log.debug("Demo users 'user1' and 'admin' with password 'lol123' created successfully.");
             }
         };
     }
