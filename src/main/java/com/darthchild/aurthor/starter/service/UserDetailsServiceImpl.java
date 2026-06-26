@@ -32,7 +32,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
                     log.warn("User lookup failed. Username '{}' not found in database", username);
                     return new UsernameNotFoundException("User not found: " + username);
                 });
-        log.debug("Successfully loaded user: {} with roles: {}", user.getUsername(), user.getRoles());
+        log.debug("Successfully loaded user '{}' with roles: {}", user.getUsername(), user.getRoles());
         return new UserPrincipal(user);
     }
 

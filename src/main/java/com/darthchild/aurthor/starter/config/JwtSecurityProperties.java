@@ -18,8 +18,8 @@ public class JwtSecurityProperties {
     // secret key used to sign the JWT token. Must be at least 256 bits (32+ characters).
     private String secret;
 
-    // JWT token expiration time in milliseconds (default: 1 hr).
-    private long expirationMs = 3600000;
+    // JWT token expiration time in milliseconds (default: 20 mins).
+    private long expirationMs = 1200000;
 
     // List of public endpoints
     private List<String> publicEndpoints = new ArrayList<>();
