@@ -67,7 +67,7 @@ public class JwtFilter extends OncePerRequestFilter {
             Authentication authStatus = SecurityContextHolder.getContext().getAuthentication();
 
             // Checks: if request isn't already authenticated & Token validity
-            if (authStatus == null && jwtUtils.validateToken(token)) {
+            if (authStatus == null && jwtUtils.validateAccessToken(token)) {
 
                 log.debug("JWT token validated successfully for user: '{}'", username);
                 UserPrincipal user = (UserPrincipal) userDetailsService.loadUserByUsername(username);

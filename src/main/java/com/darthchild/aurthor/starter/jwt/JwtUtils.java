@@ -1,19 +1,25 @@
 package com.darthchild.aurthor.starter.jwt;
 
+import com.darthchild.aurthor.starter.model.RefreshToken;
+import com.darthchild.aurthor.starter.repo.RefreshTokenRepository;
+import com.darthchild.aurthor.starter.repo.UserRepository;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-import com.darthchild.aurthor.starter.config.JwtSecurityProperties;
+import com.darthchild.aurthor.starter.config.AurthorSecurityProperties;
 import javax.crypto.SecretKey;
+import java.security.SecureRandom;
+import java.time.Instant;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
-
 
 /**
  * Helper class to generate and validate JWTs
@@ -22,27 +28,21 @@ import java.util.function.Function;
 @Slf4j
 public class JwtUtils {
 
-    private final JwtSecurityProperties properties;
-
-    public JwtUtils(JwtSecurityProperties properties) {
-        this.properties = properties;
-    }
-
-    private SecretKey getKey() {
-        byte[] keyBytes = Decoders.BASE64.decode(properties.getSecret());
-        return Keys.hmacShaKeyFor(keyBytes);
-    }
+    @Autowired
+    private AurthorSecurityProperties properties;
 
     /**
-     * Generates a JWT token for a given username and additional claims
+     * Generates a JWT access or refresh token for a given username and additional claims
      * @return signed JWT as a compact <b>Base64Url</b> encoded string
      */
-    public String generateToken(String username, Map<String, Object> claims){
+    public String generateAccessToken(String username, Map<String, Object> claims) {
+
         return Jwts.builder()
                 .claims(claims)
                 .subject(username)
                 .issuedAt(new Date(System.currentTimeMillis()))
-                .expiration(new Date(System.currentTimeMillis() + properties.getExpirationMs())) // valid for 24hrs
+                .expiration(new Date(System.currentTimeMillis()
+                        + properties.getAccessTokenExpiration().toMillis()))
                 .signWith(getKey())
                 .compact();
     }
@@ -53,7 +53,7 @@ public class JwtUtils {
      * @param token the JWT token string to validate
      * @return true if the token is well-formed, has a valid signature, and is not expired or unsupported; false otherwise
      */
-    public boolean validateToken(String token) {
+    public boolean validateAccessToken(String token) {
         try {
             Jwts.parser()
                     .verifyWith(getKey())
@@ -70,6 +70,15 @@ public class JwtUtils {
             log.warn("JWT claims string is empty: {}", e.getMessage());
         }
         return false;
+    }
+
+    /**
+     * decodes the provided Base64 encoded secret key and returns a
+     * SecretKey object for signing and verifying JWTs
+     */
+    private SecretKey getKey() {
+        byte[] keyBytes = Decoders.BASE64.decode(properties.getSecret());
+        return Keys.hmacShaKeyFor(keyBytes);
     }
 
     /**

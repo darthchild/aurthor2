@@ -1,6 +1,7 @@
 package com.darthchild.aurthor.starter.service;
 
 import com.darthchild.aurthor.starter.jwt.JwtUtils;
+import com.darthchild.aurthor.starter.model.AuthResponse;
 import com.darthchild.aurthor.starter.model.Role;
 import com.darthchild.aurthor.starter.model.User;
 import com.darthchild.aurthor.starter.model.UserDTO;
@@ -31,12 +32,15 @@ public class AuthService {
     private AuthenticationManager authManager;
     @Autowired
     private JwtUtils jwtUtils;
+    @Autowired
+    private RefreshTokenService refreshTokenService;
+
 
     /**
      * Converts client's incoming data which is in UserDTO form to
      * User and Role entities, then saves them in the database
      */
-    public Boolean register(UserDTO dto){
+    public Boolean registerUser(UserDTO dto){
 
         log.debug("Registration request received for username '{}'", dto.getUsername());
 
@@ -68,11 +72,11 @@ public class AuthService {
      * Verifies the user's credentials by authenticating with the {@link AuthenticationManager}
      * <p>
      * It creates an unauthenticated <b>Authentication</b> object (using <b>UsernamePasswordAuthenticationToken</b>)
-     * with the provided username & password, passes it to the AuthManager. Then attempts
-     * authentication, if successful it issues a JWT token for the user; otherwise returns an
-     * error message.
+     * with the provided credentials, passes it to the AuthManager. Then attempts
+     * authentication
+     * @return JWT access token and a refresh token, if auth succeeds
      */
-    public String verifyUser(UserDTO dto){
+    public AuthResponse loginUser(UserDTO dto){
         log.info("Received login request for username: '{}'", dto.getUsername());
         try{
             Authentication authentication = authManager.authenticate(
@@ -80,9 +84,14 @@ public class AuthService {
                             dto.getUsername(),
                             dto.getPassword())
             );
-            log.info("Authentication successful for user '{}', generating JWT token", dto.getUsername());
-            return jwtUtils.generateToken(dto.getUsername(),new HashMap<>());
-        } catch (Exception e){
+            log.info("Authentication successful for user '{}', generating JWT tokens", dto.getUsername());
+
+            return new AuthResponse(
+                    jwtUtils.generateAccessToken(dto.getUsername(),new HashMap<>()),
+                    refreshTokenService.generateRefreshToken(dto.getUsername()).getToken()
+            );
+        }
+        catch (Exception e){
             log.warn(
                     "Authentication failed for user '{}'. Reason: {} - {}",
                     dto.getUsername(),
@@ -91,11 +100,33 @@ public class AuthService {
             );
             return null;
         }
-
-
-
-
-
     }
 
+    /**
+     * Validates the provided refresh token (deletes it if expired) and generates
+     * a new access token if valid.
+     * @return an AuthResponse containing the new access token, or null if the refresh token is invalid
+     */
+    public AuthResponse refreshToken(String refreshToken) {
+
+        log.info("Received request to refresh Access Token using Refresh Token");
+
+        if (!refreshTokenService.validateRefreshToken(refreshToken)) {
+            log.warn("Invalid refresh token: {}", refreshToken);
+            return null;
+        }
+
+        log.info("Refresh Token is valid, generating new Access Token");
+        String username = refreshTokenService.getUsernameFromRefreshToken(refreshToken);
+
+        return AuthResponse.builder()
+                .accessToken(jwtUtils.generateAccessToken(username, new HashMap<>()))
+                .build();
+    }
+
+    public void logoutUser(String refreshToken) {
+        log.info("Received request to delete Refresh Token");
+        refreshTokenService.deleteRefreshToken(refreshToken);
+        log.info("Refresh Token deleted successfully");
+    }
 }

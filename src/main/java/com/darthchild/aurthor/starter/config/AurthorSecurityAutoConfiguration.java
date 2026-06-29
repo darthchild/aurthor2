@@ -50,18 +50,18 @@ import java.util.List;
 })
 @EntityScan(basePackages = "com.darthchild.aurthor.starter.model")
 @EnableJpaRepositories(basePackages = "com.darthchild.aurthor.starter.repo")
-@EnableConfigurationProperties(JwtSecurityProperties.class)
+@EnableConfigurationProperties(AurthorSecurityProperties.class)
 @ConditionalOnProperty(prefix = "aurthor.security.jwt", name = "enabled", havingValue = "true", matchIfMissing = true)
 @Slf4j
 public class AurthorSecurityAutoConfiguration {
 
     private final UserDetailsService userDetailsService;
     private final JwtFilter jwtFilter;
-    private final JwtSecurityProperties properties;
+    private final AurthorSecurityProperties properties;
 
     public AurthorSecurityAutoConfiguration(UserDetailsService userDetailsService,
                                             JwtFilter jwtFilter,
-                                            JwtSecurityProperties properties) {
+                                            AurthorSecurityProperties properties) {
         this.userDetailsService = userDetailsService;
         this.jwtFilter = jwtFilter;
         this.properties = properties;
@@ -78,11 +78,15 @@ public class AurthorSecurityAutoConfiguration {
                 JWT Enabled: {}
                 Frontend URL: {}
                 Public Endpoints: {}
+                JWT expiration time: {}
+                Refresh Token expiration time: {}
                 ====================================
                 """,
                 properties.getEnabled(),
                 properties.getFrontendUrl(),
-                properties.getPublicEndpoints()
+                properties.getPublicEndpoints(),
+                properties.getAccessTokenExpiration(),
+                properties.getRefreshTokenExpiration()
         );
 
         List<String> permitAllPaths = new ArrayList<>();

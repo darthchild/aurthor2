@@ -1,8 +1,8 @@
 package com.darthchild.aurthor.starter.controller;
 
+import com.darthchild.aurthor.starter.model.AuthResponse;
 import com.darthchild.aurthor.starter.model.UserDTO;
 import com.darthchild.aurthor.starter.service.AuthService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -25,16 +25,14 @@ public class AuthController {
      * if authenticated, else error message
      */
     @PostMapping("/login")
-    public ResponseEntity<?> loginUser(@RequestBody UserDTO userDTO){
-        String token = authService.verifyUser(userDTO);
-        return ResponseEntity.ok(Map.of("token", token,
-                "user", userDTO.getUsername()
-        ));
+    public ResponseEntity<?> login(@RequestBody UserDTO userDTO){
+        AuthResponse response = authService.loginUser(userDTO);
+        return ResponseEntity.ok(response);
     }
 
     @PostMapping("/register")
-    public ResponseEntity<String> registerUser(@RequestBody UserDTO userDTO){
-        if(authService.register(userDTO))
+    public ResponseEntity<?> register(@RequestBody UserDTO userDTO){
+        if(authService.registerUser(userDTO))
             return ResponseEntity
                     .status(HttpStatus.CREATED)
                     .body("User created successfully!");
@@ -43,5 +41,22 @@ public class AuthController {
                 .body("User creation failed, check logs");
     }
 
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refresh(@RequestBody Map<String, String> body) {
+        String refreshToken = body.get("refreshToken");
+        AuthResponse response = authService.refreshToken(refreshToken);
 
+        if(response == null)
+            return ResponseEntity
+                    .status(HttpStatus.UNAUTHORIZED)
+                    .body("Failed to refresh token, check logs");
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestBody Map<String, String> body) {
+        String refreshToken = body.get("refreshToken");
+        authService.logoutUser(refreshToken);
+        return ResponseEntity.ok("Logged out successfully");
+    }
 }
