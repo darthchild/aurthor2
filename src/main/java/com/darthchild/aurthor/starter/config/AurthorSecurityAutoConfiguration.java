@@ -5,6 +5,7 @@ import com.darthchild.aurthor.starter.model.Role;
 import com.darthchild.aurthor.starter.model.User;
 import com.darthchild.aurthor.starter.repo.RoleRepository;
 import com.darthchild.aurthor.starter.repo.UserRepository;
+import jakarta.annotation.PostConstruct;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
@@ -31,6 +32,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
+
+import java.time.Duration;
+import java.util.Base64;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,14 +77,14 @@ public class AurthorSecurityAutoConfiguration {
         // SLF4J Welcome Message
         log.info("""
                 
-                ====================================
+                ====================================================
                 🛡️ Aurthor Security Starter Loaded
                 JWT Enabled: {}
                 Frontend URL: {}
                 Public Endpoints: {}
                 JWT expiration time: {}
                 Refresh Token expiration time: {}
-                ====================================
+                ====================================================
                 """,
                 properties.getEnabled(),
                 properties.getFrontendUrl(),
@@ -141,6 +145,65 @@ public class AurthorSecurityAutoConfiguration {
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
+    }
+
+    /**
+     * Validates the JWT secret and token expiration properties on application startup.
+     */
+    @PostConstruct
+    public void validateSecurityProperties() {
+
+        String secret = properties.getSecret();
+        Duration accessExpiration = properties.getAccessTokenExpiration();
+        Duration refreshExpiration = properties.getRefreshTokenExpiration();
+
+        // catch & rethrow funnel for all validation errors to print a large error banner before crashing the app
+        try{
+            // validate Secret string presence
+            if (secret == null || secret.isBlank()) {
+                throw new IllegalStateException(
+                        "AURTHOR STARTUP FAILED: 'aurthor.security.jwt.secret' cannot be null or empty."
+                );
+            }
+            // validate Base64 formatting and HMAC-SHA256 cryptographic strength
+            try {
+                byte[] decodedKey = Base64.getDecoder().decode(secret);
+                if (decodedKey.length < 32) {
+                    throw new IllegalStateException(
+                            "AURTHOR STARTUP FAILED: JWT Secret is too weak! " +
+                                    "It must be at least 256 bits (32 bytes) when Base64 decoded to securely use HS256."
+                    );
+                }
+            } catch (IllegalArgumentException e) {
+                throw new IllegalStateException(
+                        "AURTHOR STARTUP FAILED: 'aurthor.security.jwt.secret' must be a valid Base64 encoded string.", e
+                );
+            }
+            // validate Access Token Expiration
+            if (accessExpiration.isZero() && accessExpiration.isNegative()) {
+                throw new IllegalStateException(
+                        "AURTHOR STARTUP FAILED: 'access-token-expiration' must be strictly greater than 0."
+                );
+            }
+            // validate Refresh Token Expiration
+            if (refreshExpiration.compareTo(accessExpiration) <= 0) {
+                throw new IllegalStateException(
+                        "AURTHOR STARTUP FAILED: 'refresh-token-expiration' must be greater than 'access-token-expiration'"
+                );
+            }
+        } catch (IllegalStateException e){
+            log.error("""
+                    
+                    
+                    ==============================================================================================
+                                                      ⛔ STARTUP ABORTED
+                    ==============================================================================================
+                    {}
+                    ==============================================================================================
+                    
+                    """, e.getMessage());
+            throw e;
+        }
     }
 
     /**
