@@ -38,7 +38,6 @@ public class JwtFilter extends OncePerRequestFilter {
             "/auth", "/swagger-ui", "/v3/api-docs"
     );
 
-
     /**
      * Determines whether the filter should be skipped for this request based on the request path.
      * @return true if the request path indicates an authentication endpoint, causing the filter to be bypassed; false otherwise
@@ -54,7 +53,6 @@ public class JwtFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
 
         try {
-
             String token = jwtUtils.extractToken(request);
 
             // Skip processing if no token present (let request pass as unauthenticated)
