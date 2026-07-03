@@ -11,8 +11,6 @@ aurthor2 completely abstracts away Spring Security boilerplate. By simply adding
 * **Host-DB Piggybacking:** Automatically generates `users`, `roles`, and `refresh_tokens` tables inside your host application's existing database.
 * **Developer Experience (DX):** Custom meta-annotations (`@CurrentUser`, `@AurthorAdminOnly`) to secure endpoints with zero boilerplate.
 
----
-
 ## Quick Start
 
 ### 1. Prerequisites
@@ -60,7 +58,6 @@ aurthor:
         - "/h2-console/**"
 ```
 
----
 
 ## API Endpoints & Usage Examples
 
@@ -101,7 +98,7 @@ Authenticates credentials and returns an Access Token (JWT) along with a statefu
 }
 ```
 
-> **Using the Access Token:** For all further requests to your protected endpoints, the client must include the JWT Access Token in the HTTP `Authorization` header: `Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...` and store the refresh token in safe storage
+> **Using the Access Token:** For all further requests to your protected endpoints, the client must include the JWT Access Token in the HTTP `Authorization` header: `Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...` and store the Refresh Token in safe storage
 
 ### 3. Refresh Expired Token
 When the Access Token expires (resulting in an HTTP 401), the client sends the refresh token to this endpoint to receive a new access token without requiring the user to log in again.
@@ -133,7 +130,6 @@ Revokes the user's active session by deleting the Refresh Token from the databas
 ```text
 Logged out successfully
 ```
----
 
 ## Developer Convenience Annotations
 
@@ -169,7 +165,6 @@ public class AdminController {
 }
 ```
 
----
 
 ## Database Schema
 
